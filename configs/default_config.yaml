@@ -17,4 +17,4 @@ geometry:
 
 pipeline:
   chunk_size: 50000
-  jitter_bounds: 1e-5
+  jitter_bounds: 1.0e-5
