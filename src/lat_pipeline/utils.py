@@ -1,12 +1,12 @@
-from typing import Any, TypeAlias
+from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
 
 # create typing aliases
-F32Array: TypeAlias = NDArray[np.float32]
-F64Array: TypeAlias = NDArray[np.float64]
-MaskedF64: TypeAlias = "np.ma.MaskedArray[tuple[int, ...], np.dtype[np.float64]]"
+F32Array = NDArray[np.float32]
+F64Array = NDArray[np.float64]
+MaskedF64 = np.ma.MaskedArray[tuple[int, ...], np.dtype[np.float64]]
 
 
 def get_lat_x_edges(config: dict[str, Any]) -> NDArray[np.int64]:
