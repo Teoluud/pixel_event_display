@@ -1,11 +1,18 @@
 import sys
-from typing import Any, cast
+from typing import Any
 
 import numpy as np
 import pandas as pd
 
 from .event import Event
-from .utils import get_lat_x_edges, F32Array, F64Array, MaskedF64
+from .utils import (
+    F32Array,
+    F64Array,
+    MaskedF64,
+    get_lat_x_edges,
+    make_masked,
+    weighted_histogram2d,
+)
 
 
 class CalData:
@@ -32,9 +39,7 @@ class CalData:
         self.x: F64Array = raw_x + np.random.uniform(-jitter, jitter, size=len(raw_x))
         self.y: F64Array = raw_y + np.random.uniform(-jitter, jitter, size=len(raw_y))
         self.z: F32Array = np.asarray(self.df["Z"], dtype=np.float32)
-        self.E: F32Array = np.asarray(
-            self.df["Energy_MeV"], dtype=np.float32
-        )
+        self.E: F32Array = np.asarray(self.df["Energy_MeV"], dtype=np.float32)
 
     def split_boundary_hits(
         self, coord_data: F32Array, bin_edges: F32Array
@@ -70,7 +75,7 @@ class CalData:
         final_E = np.concatenate([normal_E, edge_E, edge_E])
         return final_coord, final_z, final_E
 
-    def get_matrix_side(self, coord: str) -> tuple[MaskedF64, F32Array, F32Array]:
+    def get_matrix_side(self, coord: str) -> tuple[MaskedF64, F64Array, F64Array]:
         """Returns the matrix and the binning for a side projection."""
         if coord.lower() == "x":
             coord_data = (
@@ -83,27 +88,27 @@ class CalData:
         # Manually set the binning to better represent the CAL dimensions, without breaking the pixels.
         custom_x_edges = get_lat_x_edges(self.config).tolist()
         custom_z_edges = np.linspace(-218.195, -47.395, 9).tolist()
-        matrix, x1_edges, z_edges = np.histogram2d(
+        matrix, x1_edges, z_edges = weighted_histogram2d(
             coord_data,
             self.z,
-            bins=[custom_x_edges, custom_z_edges],
-            # range=[[-self.SIDE,self.SIDE], [self.z.min(),self.z.max()]],
+            custom_x_edges,
+            custom_z_edges,
             weights=self.E,
         )
-        matrix_masked: MaskedF64 = np.ma.masked_array(matrix, mask=matrix == 0)
-        return matrix_masked.T, cast(F32Array, x1_edges), cast(F32Array, z_edges)
+        matrix_masked: MaskedF64 = make_masked(matrix, mask=matrix == 0)
+        return matrix_masked.T, x1_edges, z_edges
 
-    def get_matrix_top(self) -> tuple[MaskedF64, F32Array, F32Array]:
+    def get_matrix_top(self) -> tuple[MaskedF64, F64Array, F64Array]:
         """Returns the matrix and the binning for the top projection."""
         x_data = self.x.copy()
         y_data = self.y.copy()
         custom_edges = get_lat_x_edges(self.config)
-        matrix, x_edges, y_edges = np.histogram2d(
+        matrix, x_edges, y_edges = weighted_histogram2d(
             x_data,
             y_data,
-            bins=[custom_edges, custom_edges],
-            # range=[[-self.SIDE,self.SIDE], [-self.SIDE,self.SIDE]],
+            custom_edges,
+            custom_edges,
             weights=self.E,
         )
-        matrix_masked: MaskedF64 = np.ma.masked_where(matrix == 0, matrix)
-        return matrix_masked.T, cast(F32Array, x_edges), cast(F32Array, y_edges)
+        matrix_masked: MaskedF64 = make_masked(matrix, mask=matrix == 0)
+        return matrix_masked.T, x_edges, y_edges

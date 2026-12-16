@@ -1,7 +1,9 @@
-from typing import Any
+import io
+from typing import Any, cast
 
 import numpy as np
 from numpy.typing import NDArray
+import pandas as pd
 
 # create typing aliases
 F32Array = NDArray[np.float32]
@@ -44,3 +46,32 @@ def get_lat_x_edges(config: dict[str, Any]) -> NDArray[np.int64]:
         current_pos += step
         edges.append(current_pos)
     return np.array(edges)
+
+
+def weighted_histogram2d(
+    x: NDArray[Any],
+    y: NDArray[Any],
+    x_edges: NDArray[Any],
+    y_edges: NDArray[Any],
+    weights: NDArray[Any],
+) -> tuple[F64Array, F64Array, F64Array]:
+    """Weighted 2D histogram with explicit bin edges.
+
+    The numpy 2.0 stubs (the last release for Python 3.9) only accept integer bin
+    edges, so the bins are passed as `Any`. The edges stay float64 at runtime.
+    """
+    bins = cast(Any, [np.asarray(x_edges, dtype=np.float64), np.asarray(y_edges, dtype=np.float64)])
+    return cast(
+        tuple[F64Array, F64Array, F64Array],
+        np.histogram2d(x, y, bins=bins, weights=weights),
+    )
+
+
+def make_masked(matrix: F64Array, mask: NDArray[np.bool_]) -> MaskedF64:
+    """Builds a masked array (the numpy stubs leave np.ma partially unknown)."""
+    return cast(MaskedF64, np.ma.MaskedArray(matrix, mask=mask))
+
+
+def read_csv_lines(lines: list[str]) -> pd.DataFrame:
+    """Parses CSV text lines (header first) into a dataframe."""
+    return pd.read_csv(io.StringIO("\n".join(lines)))  # pyright: ignore[reportUnknownMemberType]

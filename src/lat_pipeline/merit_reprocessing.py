@@ -1,9 +1,8 @@
 import numpy as np
 
+
 def merit_reprocessing(merit_vars: dict[str, float]) -> dict[str, float]:
-    """
-    Reprocesses the event merit variables to obtain the 17 needed for the NN.
-    """
+    """Reprocesses the event merit variables to obtain the 17 needed for the NN."""
     df1: dict[str, float] = {}
 
     # Helper to safely grab variables (defaults to NaN if missing)
@@ -52,7 +51,9 @@ def merit_reprocessing(merit_vars: dict[str, float]) -> dict[str, float]:
 
     # 3. TkrEnergyFracLogZS
     if EvtJointEnergy > 0 and TkrEnergyCorr > 0:
-        df1["TkrEnergyFracLogZS"] = np.log10(TkrEnergyCorr / max(1.0, EvtJointEnergy)) - 0.8 * (Tkr1ZDir + 1)
+        df1["TkrEnergyFracLogZS"] = np.log10(
+            TkrEnergyCorr / max(1.0, EvtJointEnergy)
+        ) - 0.8 * (Tkr1ZDir + 1)
     else:
         df1["TkrEnergyFracLogZS"] = np.nan
 
@@ -61,10 +62,10 @@ def merit_reprocessing(merit_vars: dict[str, float]) -> dict[str, float]:
 
     # 5. CalEdgeDist (and saving centroids directly)
     df1["CalEdgeDist"] = max(abs(CalXEcntr), abs(CalYEcntr))
-    
+
     # 6. CalXEcntr
     df1["CalXEcntr"] = CalXEcntr
-    
+
     # 7. CalYEcntr
     df1["CalYEcntr"] = CalYEcntr
 

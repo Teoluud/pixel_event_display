@@ -1,7 +1,7 @@
 # pyright: reportUnknownMemberType=false, reportUnknownVariableType=false
 # pyright: reportUnknownArgumentType=false, reportMissingTypeStubs=false
 import logging
-from typing import Any
+from typing import Any, Union
 from pathlib import Path
 
 import numpy as np
@@ -187,7 +187,7 @@ class BatchProcessor:
     def process_and_save(
         self,
         output_prefix: str = "dataset",
-        output_dir: Path | str = ".",
+        output_dir: Union[Path, str] = ".",
         overwrite: bool = False,
     ) -> int:
         """Runs the full pipeline in batch on a piped stream.
@@ -206,7 +206,7 @@ class BatchProcessor:
         if not overwrite:
             self._check_no_existing_output(out_dir, output_prefix)
 
-        writer: ChunkWriter | None = None
+        writer: Union[ChunkWriter, None] = None
         merit_names: list[str] = []
         chunk_index: int = 0
         n_files: int = 0
@@ -218,12 +218,12 @@ class BatchProcessor:
                 if writer is None:
                     if not merit_names:
                         merit_names = list(merit_vars.keys())
-                    path = out_dir / f'{output_prefix}_chunk_{chunk_index:04d}.hdf5'
+                    path = out_dir / f"{output_prefix}_chunk_{chunk_index:04d}.hdf5"
                     writer = ChunkWriter(path, merit_names, self.block_size)
                 if list(merit_vars.keys()) != merit_names:
                     raise ValueError(
-                        f'Merit variables of run {event.run_id} event {event.event_id} '
-                        f'do not match those of the first event.'
+                        f"Merit variables of run {event.run_id} event {event.event_id} "
+                        f"do not match those of the first event."
                     )
                 # Process X-Z, Y-Z views, then X-Y view (CAL only)
                 tkr_x, _, _ = tkr.get_matrix("x")
@@ -231,13 +231,20 @@ class BatchProcessor:
                 tkr_y, _, _ = tkr.get_matrix("y")
                 cal_y, _, _ = cal.get_matrix_side("y")
                 cal_top, _, _ = cal.get_matrix_top()
-                mc_energy = float('nan') if event.mc_energy is None else float(event.mc_energy)
+                mc_energy = (
+                    float("nan") if event.mc_energy is None else float(event.mc_energy)
+                )
                 writer.add(
                     self._stack_side_view(tkr_x, cal_x),
                     self._stack_side_view(tkr_y, cal_y),
                     self._to_float32(cal_top),
-                    [float(event.run_id), float(event.event_id), float(event.total_energy), mc_energy],
-                    [merit_vars[name] for name in merit_names]
+                    [
+                        float(event.run_id),
+                        float(event.event_id),
+                        float(event.total_energy),
+                        mc_energy,
+                    ],
+                    [merit_vars[name] for name in merit_names],
                 )
                 total_events += 1
                 # Close the chunk when full
