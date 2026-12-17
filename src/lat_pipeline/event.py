@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Union
 
 
 class Event:
@@ -11,7 +11,8 @@ class Event:
         self.run_id = run_id
         self.event_id = event_id
         self.total_energy = energy
-        self.mc_energy = None
+        self.mc_energy: Union[float, None] = None
+        self.mc_zdir: Union[float, None] = None
         # Load geometry from config
         self.config = config
         self.BIN_HEIGHT = self.config["geometry"]["event"]["bin_height_mm"]
@@ -20,3 +21,7 @@ class Event:
     def set_mc_energy(self, mc_energy: float) -> None:
         """Sets the MC Energy (if available)."""
         self.mc_energy = mc_energy
+
+    def set_mc_zdir(self, mc_zdir: float) -> None:
+        """Sets the MC ZDir (if available)."""
+        self.mc_zdir = mc_zdir

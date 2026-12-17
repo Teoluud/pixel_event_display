@@ -237,6 +237,9 @@ class BatchProcessor:
                 mc_energy = (
                     float("nan") if event.mc_energy is None else float(event.mc_energy)
                 )
+                mc_zdir = (
+                    float("nan") if event.mc_zdir is None else float(event.mc_zdir)
+                )
                 writer.add(
                     self._stack_side_view(tkr_x, cal_x),
                     self._stack_side_view(tkr_y, cal_y),
@@ -246,6 +249,7 @@ class BatchProcessor:
                         float(event.event_id),
                         float(event.total_energy),
                         mc_energy,
+                        mc_zdir,
                     ],
                     [merit_vars[name] for name in merit_names],
                 )
