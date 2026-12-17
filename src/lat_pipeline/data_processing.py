@@ -255,7 +255,7 @@ class BatchProcessor:
                 )
                 total_events += 1
                 # Close the chunk when full
-                if total_events >= self.chunk_size:
+                if len(writer) >= self.chunk_size:
                     saved = writer.close()
                     logger.info(f"Saved {saved} with {len(writer)} events.")
                     writer = None
