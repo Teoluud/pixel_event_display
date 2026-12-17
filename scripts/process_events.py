@@ -44,6 +44,13 @@ if __name__ == "__main__":
         action="store_true",
         help="Replace existing chunks with the same names",
     )
+    parser.add_argument(
+        "--compression",
+        type=str,
+        choices=["lzf", "none"],
+        default="none",
+        help="Image compression",
+    )
 
     args = parser.parse_args()
     # Load configuration
@@ -52,8 +59,12 @@ if __name__ == "__main__":
     logger.info("Configuration loaded successfully.")
 
     logger.info("Starting Batch Processing Mode from stdin...")
+    logger.info(f"Compression type: {args.compression}")
     batch_processor = BatchProcessor(config=config)
     batch_processor.process_and_save(
-        output_prefix=args.prefix, output_dir=args.output_dir, overwrite=args.overwrite
+        output_prefix=args.prefix,
+        output_dir=args.output_dir,
+        overwrite=args.overwrite,
+        compression=args.compression
     )
     logger.info("Batch processing complete.")

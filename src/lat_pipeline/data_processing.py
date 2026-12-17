@@ -27,11 +27,12 @@ class ChunkWriter:
     """
 
     def __init__(
-        self, path: Path, merit_names: list[str], block_size: int = 500
+        self, path: Path, merit_names: list[str], block_size: int = 500, compression: str = "none"
     ) -> None:
         self._final_path = path
         self._tmp_path = path.with_name(path.name + ".part")
         self._block_size = block_size
+        self._compression = None if compression == "none" else compression
         self._n_written = 0
         self._buf_views: dict[str, list[F32Array]] = {name: [] for name in VIEW_NAMES}
         self._buf_meta: list[list[float]] = []
@@ -49,6 +50,7 @@ class ChunkWriter:
                 maxshape=(None, *IMG_SHAPE),
                 dtype=np.float32,
                 chunks=(16, *IMG_SHAPE),
+                compression=self._compression
             )
         # Metadata stays in float64 just to be safe
         self.datasets["meta"] = self._file.create_dataset(
@@ -189,6 +191,7 @@ class BatchProcessor:
         output_prefix: str = "dataset",
         output_dir: Union[Path, str] = ".",
         overwrite: bool = False,
+        compression: str = "none"
     ) -> int:
         """Runs the full pipeline in batch on a piped stream.
 
@@ -219,7 +222,7 @@ class BatchProcessor:
                     if not merit_names:
                         merit_names = list(merit_vars.keys())
                     path = out_dir / f"{output_prefix}_chunk_{chunk_index:04d}.hdf5"
-                    writer = ChunkWriter(path, merit_names, self.block_size)
+                    writer = ChunkWriter(path, merit_names, self.block_size, compression)
                 if list(merit_vars.keys()) != merit_names:
                     raise ValueError(
                         f"Merit variables of run {event.run_id} event {event.event_id} "
