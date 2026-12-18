@@ -228,6 +228,7 @@ class BatchProcessor:
 
         try:
             for event, tkr, cal, merit_vars in self.stream_parser.parse_stream():
+                zdir = merit_vars.get("Tkr1ZDir", np.nan)
                 merit_vars = merit_reprocessing(merit_vars)
                 if writer is None:
                     if not merit_names:
@@ -248,7 +249,6 @@ class BatchProcessor:
                 mc_energy = (
                     float("nan") if event.mc_energy is None else float(event.mc_energy)
                 )
-                zdir = merit_vars.get("Tkr1ZDir", np.nan)
                 mc_zdir = (
                     float("nan") if event.mc_zdir is None else float(event.mc_zdir)
                 )
