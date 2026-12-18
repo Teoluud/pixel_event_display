@@ -24,6 +24,7 @@ class StreamParser:
         current_event_id: Union[str, None] = None
         current_energy = 0.0
         current_mc_energy = 0.0
+        current_mc_zdir = 0.0
         reconstructed_variables_lines: dict[str, float] = {}
         tkr_lines: list[str] = []
         cal_lines: list[str] = []
@@ -36,12 +37,13 @@ class StreamParser:
             if line.startswith("EVENT_START"):
                 # Reset the state
                 tkr_lines, cal_lines, reconstructed_variables_lines = [], [], {}
-                # Example line: "EVENT_START Run: 50 Event: 39 Energy: 407600"
+                # Example line: "EVENT_START Run: 50 Event: 39 Energy: 407600 McEnergy: 400000 McZDir: 0.1"
                 parts = line.split()
                 current_run_id = parts[2]
                 current_event_id = parts[4]
                 current_energy = parts[6]
                 current_mc_energy = parts[8]
+                current_mc_zdir = parts[10]
             elif line.startswith("RECONSTRUCTED_VARIABLES"):
                 current_block = "RECONSTRUCTED_VARIABLES"
                 reconstructed_variables_lines = {}  # Reset for new event
@@ -70,6 +72,7 @@ class StreamParser:
                         config=self.config,
                     )
                     event.set_mc_energy(float(current_mc_energy))
+                    event.set_mc_zdir(float(current_mc_zdir))
                     tkr = TkrData(tkr_df, event, config=self.config)
                     cal = CalData(cal_df, event, config=self.config)
                     yield event, tkr, cal, reconstructed_variables_lines

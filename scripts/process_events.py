@@ -47,7 +47,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--compression",
         type=str,
-        choices=["lzf", "none"],
+        choices=["gzip", "lzf", "none"],
         default="none",
         help="Image compression",
     )

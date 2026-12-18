@@ -16,7 +16,17 @@ logger = logging.getLogger(__name__)
 
 IMG_SHAPE: tuple[int, int] = (113, 113)
 VIEW_NAMES = ("view_x", "view_y", "view_top")
-META_COLUMNS = 4
+META_DTYPE = np.dtype(
+    [
+        ("run_id", np.int64),
+        ("event_id", np.int64),
+        ("total_energy", np.float64),
+        ("mc_energy", np.float64),
+        ("zdir", np.float64),
+        ("mc_zdir", np.float64)
+    ]
+)
+META_NAMES: tuple[str, ...] = META_DTYPE.names or ()
 
 
 class ChunkWriter:
@@ -35,7 +45,7 @@ class ChunkWriter:
         self._compression = None if compression == "none" else compression
         self._n_written = 0
         self._buf_views: dict[str, list[F32Array]] = {name: [] for name in VIEW_NAMES}
-        self._buf_meta: list[list[float]] = []
+        self._buf_meta: list[dict[str, float]] = []
         self._buf_merit: list[list[float]] = []
         self._n_merit = len(merit_names)
         self._closed: bool = False
@@ -49,15 +59,16 @@ class ChunkWriter:
                 shape=(0, *IMG_SHAPE),
                 maxshape=(None, *IMG_SHAPE),
                 dtype=np.float32,
-                chunks=(16, *IMG_SHAPE),
-                compression=self._compression
+                chunks=(1, *IMG_SHAPE),
+                compression=self._compression,
+                compression_opts=1 if self._compression == "gzip" else None,
             )
         # Metadata stays in float64 just to be safe
         self.datasets["meta"] = self._file.create_dataset(
             "meta",
-            shape=(0, META_COLUMNS),
-            maxshape=(None, META_COLUMNS),
-            dtype=np.float64,
+            shape=(0,),
+            maxshape=(None,),
+            dtype=META_DTYPE,
         )
         self.datasets["merit_values"] = self._file.create_dataset(
             "merit_values",
@@ -78,7 +89,7 @@ class ChunkWriter:
         view_x: F32Array,
         view_y: F32Array,
         view_top: F32Array,
-        meta: list[float],
+        meta: dict[str, float],
         merit: list[float],
     ) -> None:
         """Adds an event to the buffer. Flushes it to the file if over block size."""
@@ -106,7 +117,7 @@ class ChunkWriter:
             self._append(name, np.stack(self._buf_views[name]))
             # reset
             self._buf_views[name] = []
-        self._append("meta", np.asarray(self._buf_meta, dtype=np.float64))
+        self._append("meta", np.array([tuple(m[k] for k in META_NAMES) for m in self._buf_meta], dtype=META_DTYPE))
         self._append("merit_values", np.asarray(self._buf_merit, dtype=np.float32))
         # update the number of written events
         self._n_written += len(self._buf_meta)
@@ -237,6 +248,7 @@ class BatchProcessor:
                 mc_energy = (
                     float("nan") if event.mc_energy is None else float(event.mc_energy)
                 )
+                zdir = merit_vars.get("Tkr1ZDir", np.nan)
                 mc_zdir = (
                     float("nan") if event.mc_zdir is None else float(event.mc_zdir)
                 )
@@ -244,13 +256,14 @@ class BatchProcessor:
                     self._stack_side_view(tkr_x, cal_x),
                     self._stack_side_view(tkr_y, cal_y),
                     self._to_float32(cal_top),
-                    [
-                        float(event.run_id),
-                        float(event.event_id),
-                        float(event.total_energy),
-                        mc_energy,
-                        mc_zdir,
-                    ],
+                    {
+                        "run_id": float(event.run_id),
+                        "event_id": float(event.event_id),
+                        "total_energy": float(event.total_energy),
+                        "mc_energy": mc_energy,
+                        "zdir": zdir,
+                        "mc_zdir": mc_zdir,
+                    },
                     [merit_vars[name] for name in merit_names],
                 )
                 total_events += 1
